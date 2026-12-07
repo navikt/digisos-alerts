@@ -24,6 +24,40 @@ spec:
             severity: danger
             namespace: teamdigisos
 
+    - name: digisos-klage-alerts
+      rules:
+        - alert: klage-ingen-innsendinger
+          expr: |
+            (
+              sum(increase(sosialhjelp_klage_innsending_total{k8s_cluster_name="prod", result="success"}[24h])) or vector(0)
+            ) == 0
+            and on() day_of_week() >= 1 <= 5
+            and on() (
+              (
+                (
+                  month() >= 4 < 10
+                  or (month() == 3 and day_of_month() - day_of_week() >= 25)
+                  or (month() == 10 and day_of_month() - day_of_week() < 25)
+                )
+                and hour() >= 6 < 14
+              )
+              or
+              (
+                (
+                  month() <= 2 or month() >= 11
+                  or (month() == 3 and day_of_month() - day_of_week() < 25)
+                  or (month() == 10 and day_of_month() - day_of_week() >= 25)
+                )
+                and hour() >= 7 < 15
+              )
+            )
+          for: 5m
+          annotations:
+            consequence: Ingen innsendte klager siste 24 timer.
+          labels:
+            severity: danger
+            namespace: teamdigisos
+
     - name: digisos-innsyn-api-alerts
       rules:
         - alert: innsyn-api-høyt-antall-feilkoder
